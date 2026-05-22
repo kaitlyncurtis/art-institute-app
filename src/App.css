@@ -18,10 +18,40 @@
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  align-items: stretch;
+  justify-content: flex-start;
+  padding: 24px;
   font-size: calc(10px + 2vmin);
   color: white;
+}
+
+.App-shell {
+  display: flex;
+  gap: 24px;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.App-sidebar {
+  width: 380px;
+  flex: 0 0 380px;
+}
+
+.App-main {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .App-shell {
+    flex-direction: column;
+  }
+
+  .App-sidebar {
+    width: 100%;
+    flex: 0 0 auto;
+  }
 }
 
 .App-link {
