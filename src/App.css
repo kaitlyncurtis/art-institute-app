@@ -14,7 +14,7 @@
 }
 
 .App-header {
-  background-color: #282c34;
+  background-color: #FFFAFA;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -22,7 +22,7 @@
   justify-content: flex-start;
   padding: 24px;
   font-size: calc(10px + 2vmin);
-  color: white;
+  color: #333;
 }
 
 .App-shell {

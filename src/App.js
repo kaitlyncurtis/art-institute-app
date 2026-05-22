@@ -339,7 +339,7 @@ function App() {
                   checked={searchNotViewedMuch}
                   onChange={(e) => setSearchNotViewedMuch(e.target.checked)}
                 />
-                Show artworks not viewed much
+                Show artworks that don't get viewed much
               </label>
             </form>
 
