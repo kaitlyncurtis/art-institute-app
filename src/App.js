@@ -336,7 +336,7 @@ function App() {
               </label>
             </form>
 
-            <div style={{ textAlign: 'left' }}>
+            <div className="App-searchResults" style={{ textAlign: 'left' }}> 
               {searchStatusContent}
             </div>
           </div>
