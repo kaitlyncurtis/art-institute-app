@@ -1,16 +1,9 @@
 import logo from './assets/easel.png';
 import './App.css';
+import { RECENTLY_VIEWED_STORAGE_KEY, RECENTLY_VIEWED_LIMIT } from './utils/constants.ts';
+import { getRandomFeaturedArtworkId } from './utils/helpers.ts';
 
 import { useEffect, useMemo, useState } from 'react';
-
-const FEATURED_ARTWORK_IDS = ['129884', '142569', '27992', '28560', '80607', '14619', '65', '84190'];
-
-const RECENTLY_VIEWED_STORAGE_KEY = 'recentlyViewedArtworks';
-const RECENTLY_VIEWED_LIMIT = 8;
-
-function getRandomFeaturedArtworkId() {
-  return FEATURED_ARTWORK_IDS[Math.floor(Math.random() * FEATURED_ARTWORK_IDS.length)];
-}
 
 function App() {
   const [artworkId, setArtworkId] = useState(() => {
