@@ -2,15 +2,24 @@ import logo from './assets/easel.png';
 import './App.css';
 import { RECENTLY_VIEWED_STORAGE_KEY, RECENTLY_VIEWED_LIMIT } from './utils/constants.ts';
 import { getRandomFeaturedArtworkId } from './utils/helpers.ts';
-
 import { useEffect, useMemo, useState } from 'react';
+import { Counter } from './features/counter/Counter.tsx';
+import { useForm } from 'react-hook-form';
+
+const ALL_TIME_VIEWED_STORAGE_KEY = 'allTimeViewedArtworkIds';
 
 function App() {
+  const { register, handleSubmit, getValues, setValue } = useForm({
+    defaultValues: {
+      artworkId: String(getRandomFeaturedArtworkId() ?? '129884'),
+      search: '',
+      notViewedMuch: false,
+    },
+  });
   const [artworkId, setArtworkId] = useState(() => {
     const next = getRandomFeaturedArtworkId();
     return next ?? '129884';
   });
-  const [artworkIdInput, setArtworkIdInput] = useState(() => artworkId);
   const [artwork, setArtwork] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -25,12 +34,24 @@ function App() {
     }
   });
 
-  const [searchInput, setSearchInput] = useState('');
+  const [allTimeViewedArtworkIds, setAllTimeViewedArtworkIds] = useState(() => {
+    try {
+      const raw = localStorage.getItem(ALL_TIME_VIEWED_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+
   const [searchTerm, setSearchTerm] = useState('');
-  const [searchNotViewedMuch, setSearchNotViewedMuch] = useState(false);
   const [searchResults, setSearchResults] = useState([]);
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchError, setSearchError] = useState(null);
+
+  useEffect(() => {
+    setValue('artworkId', String(artworkId));
+  }, [artworkId, setValue]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -56,6 +77,10 @@ function App() {
         const data = json?.data ?? null;
         setArtwork(data);
         if (data?.id) {
+          setAllTimeViewedArtworkIds((prev) => {
+            const next = [data.id, ...(Array.isArray(prev) ? prev : [])];
+            return next.filter((id, idx) => next.indexOf(id) === idx);
+          });
           setRecentlyViewed((prev) => {
             const next = [
               {
@@ -93,6 +118,14 @@ function App() {
   }, [recentlyViewed]);
 
   useEffect(() => {
+    try {
+      localStorage.setItem(ALL_TIME_VIEWED_STORAGE_KEY, JSON.stringify(allTimeViewedArtworkIds));
+    } catch {
+      return;
+    }
+  }, [allTimeViewedArtworkIds]);
+
+  useEffect(() => {
     if (!searchTerm) {
       setSearchResults([]);
       setSearchError(null);
@@ -108,7 +141,7 @@ function App() {
         setSearchError(null);
 
         const q = encodeURIComponent(searchTerm);
-        const notViewedMuchQuery = searchNotViewedMuch
+        const notViewedMuchQuery = getValues('notViewedMuch')
           ? '&query[term][has_not_been_viewed_much]=true'
           : '';
         const res = await fetch(
@@ -137,7 +170,7 @@ function App() {
 
     searchArtworks();
     return () => controller.abort();
-  }, [searchTerm, searchNotViewedMuch]);
+  }, [searchTerm, getValues]);
 
   const imageUrl = useMemo(() => {
     if (!artwork?.image_id) return null;
@@ -164,7 +197,7 @@ function App() {
               type="button"
               onClick={() => {
                 setArtworkId(String(r.id));
-                setArtworkIdInput(String(r.id));
+                setValue('artworkId', String(r.id));
               }}
               style={{
                 display: 'flex',
@@ -219,17 +252,17 @@ function App() {
   } else {
     artworkContent = (
       <div>
-        <h2 style={{ marginBottom: 8 }}>{artwork.title ?? 'Untitled'}</h2>
+        <h2 style={{ marginBottom: 8 }}>{artwork.title ?? "Untitled"}</h2>
         <p style={{ marginTop: 0, opacity: 0.9 }}>
-          {artwork.artist_title ?? 'Unknown artist'}
-          {artwork.date_display ? ` — ${artwork.date_display}` : ''}
+          {artwork.artist_title ?? "Unknown artist"}
+          {artwork.date_display ? ` — ${artwork.date_display}` : ""}
         </p>
 
         {imageUrl ? (
           <img
             src={imageUrl}
-            alt={artwork.thumbnail?.alt_text ?? artwork.title ?? 'Artwork'}
-            style={{ width: '100%', maxWidth: 700, borderRadius: 8 }}
+            alt={artwork.thumbnail?.alt_text ?? artwork.title ?? "Artwork"}
+            style={{ width: "100%", maxWidth: 700, borderRadius: 8 }}
           />
         ) : null}
 
@@ -249,6 +282,15 @@ function App() {
               <strong>Dimensions:</strong> {artwork.dimensions}
             </div>
           ) : null}
+          {artwork.is_on_view ? (
+            <div>
+              <strong>On View:</strong> {artwork.gallery_title}
+            </div>
+          ) : (
+            <>
+              <div>Currently Off View</div>
+            </>
+          )}
         </div>
       </div>
     );
@@ -272,12 +314,12 @@ function App() {
             </div>
 
             <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const next = artworkIdInput.trim();
+              onSubmit={handleSubmit((values) => {
+                const next = String(values.artworkId ?? '').trim();
                 if (!next) return;
                 setArtworkId(next);
-              }}
+                setValue('artworkId', next);
+              })}
               style={{ width: '100%', marginBottom: 16 }}
             >
               <label htmlFor="artwork-id" style={{ display: 'block', marginBottom: 8 }}>
@@ -286,8 +328,7 @@ function App() {
               <div style={{ display: 'flex', gap: 8 }}>
                 <input
                   id="artwork-id"
-                  value={artworkIdInput}
-                  onChange={(e) => setArtworkIdInput(e.target.value)}
+                  {...register('artworkId')}
                   inputMode="numeric"
                   placeholder="e.g. 129884"
                   style={{ flex: 1, padding: 10, borderRadius: 8, border: '1px solid #333' }}
@@ -299,11 +340,10 @@ function App() {
             </form>
 
             <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const next = searchInput.trim();
+              onSubmit={handleSubmit((values) => {
+                const next = String(values.search ?? '').trim();
                 setSearchTerm(next);
-              }}
+              })}
               style={{ width: '100%', marginBottom: 16 }}
             >
               <label htmlFor="artwork-search" style={{ display: 'block', marginBottom: 8 }}>
@@ -312,8 +352,7 @@ function App() {
               <div style={{ display: 'flex', gap: 8 }}>
                 <input
                   id="artwork-search"
-                  value={searchInput}
-                  onChange={(e) => setSearchInput(e.target.value)}
+                  {...register('search')}
                   placeholder="e.g. monet, landscape, japanese"
                   style={{ flex: 1, padding: 10, borderRadius: 8, border: '1px solid #333' }}
                 />
@@ -328,9 +367,8 @@ function App() {
               >
                 <input
                   id="search-not-viewed-much"
+                  {...register('notViewedMuch')}
                   type="checkbox"
-                  checked={searchNotViewedMuch}
-                  onChange={(e) => setSearchNotViewedMuch(e.target.checked)}
                 />
                 Show artworks that don't get viewed much
               </label>
@@ -364,7 +402,7 @@ function App() {
                         type="button"
                         onClick={() => {
                           setArtworkId(String(item.id));
-                          setArtworkIdInput(String(item.id));
+                          setValue('artworkId', String(item.id));
                         }}
                         style={{
                           display: 'flex',
@@ -401,6 +439,7 @@ function App() {
                     ))}
                   </div>
                 )}
+                <Counter count={allTimeViewedArtworkIds.length} />
               </div>
             </div>
           </div>
