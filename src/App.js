@@ -89,6 +89,8 @@ function App() {
                 artist_title: data.artist_title ?? null,
                 date_display: data.date_display ?? null,
                 image_id: data.image_id ?? null,
+                thumbnail_lqip: data.thumbnail?.lqip ?? null,
+                thumbnail_alt_text: data.thumbnail?.alt_text ?? null,
               },
               ...(Array.isArray(prev) ? prev : []),
             ];
@@ -145,7 +147,7 @@ function App() {
           ? '&query[term][has_not_been_viewed_much]=true'
           : '';
         const res = await fetch(
-          `https://api.artic.edu/api/v1/artworks/search?q=${q}${notViewedMuchQuery}&fields=id,title,image_id,artist_title,date_display&limit=20`,
+          `https://api.artic.edu/api/v1/artworks/search?q=${q}${notViewedMuchQuery}&fields=id,title,image_id,thumbnail,artist_title,date_display&limit=20`,
           {
             signal: controller.signal,
             headers: {
@@ -219,6 +221,7 @@ function App() {
                   loading="lazy"
                   decoding="async"
                   style={{ width: 50, height: 50, objectFit: 'cover', borderRadius: 4, flex: '0 0 auto' }}
+                  referrerPolicy="no-referrer"
                 />
               ) : null}
               <div style={{ minWidth: 0 }}>
@@ -263,6 +266,7 @@ function App() {
             src={imageUrl}
             alt={artwork.thumbnail?.alt_text ?? artwork.title ?? "Artwork"}
             style={{ width: "100%", maxWidth: 700, borderRadius: 8 }}
+            referrerPolicy="no-referrer"
           />
         ) : null}
 
@@ -424,6 +428,7 @@ function App() {
                             loading="lazy"
                             decoding="async"
                             style={{ width: 40, height: 40, objectFit: 'cover', borderRadius: 4, flex: '0 0 auto' }}
+                            referrerPolicy="no-referrer"
                           />
                         ) : null}
                         <div style={{ minWidth: 0 }}>
